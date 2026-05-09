@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DB.Lens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #131316;
+  --surf-low: #1b1b1e; --surf: #1f1f22; --surf-high: #2a2a2d; --surf-highest: #353438;
+  --on-surf: #e4e1e6; --on-surf-var: #c4c5d5;
+  --outline: #8e909e; --outline-var: #444652;
+  --primary: #b6c4ff; --primary-c: #6d8bf2; --on-primary-c: #00226f;
+  --secondary: #4edea3; --secondary-c: #00a572;
+  --tertiary: #ffb963; --error: #ffb4ab; --error-c: #93000a;
+}
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg); color: var(--on-surf);
+  font-size: 13px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.icon {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal; font-style: normal; font-size: 18px; line-height: 1;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+  display: inline-flex; align-items: center; justify-content: center;
+  user-select: none; vertical-align: middle; flex-shrink: 0;
+}
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surf-highest); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--outline-var); }
+.hidden { display: none !important; }
+
+/* Shell layouts */
+.shell { display: flex; flex-direction: column; height: 100vh; }
+.body-row { display: flex; flex: 1; overflow: hidden; }
+
+/* Top bar */
+.topbar {
+  height: 48px; flex-shrink: 0;
+  background: var(--surf); border-bottom: 1px solid var(--outline-var);
+  display: flex; align-items: center; padding: 0 12px; gap: 0; z-index: 20;
+}
+.topbar-brand { display: flex; align-items: center; gap: 6px; }
+.topbar-brand .icon { color: var(--primary); font-size: 20px; }
+.brand-name { font-size: 15px; font-weight: 700; color: var(--primary); letter-spacing: -0.02em; }
+.topbar-sep { width: 1px; height: 16px; background: var(--outline-var); margin: 0 12px; }
+.topbar-conn { display: flex; align-items: center; gap: 8px; }
+.topbar-dbname { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; color: var(--on-surf); }
+.conn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--secondary); flex-shrink: 0; }
+.conn-status { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--secondary); }
+.topbar-right { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500;
+  border: 1px solid transparent; cursor: pointer;
+  transition: filter 0.1s, background 0.1s; line-height: 1; white-space: nowrap;
+}
+.btn:active { filter: brightness(0.82); }
+.btn .icon { font-size: 14px; }
+.btn-primary { background: var(--primary-c); color: var(--on-primary-c); }
+.btn-primary:hover { filter: brightness(1.1); }
+.btn-ghost { background: transparent; color: var(--on-surf-var); border-color: var(--outline-var); }
+.btn-ghost:hover { background: var(--surf-high); color: var(--on-surf); }
+.btn-danger { background: rgba(147,0,10,0.45); color: var(--error); border-color: rgba(255,180,171,0.18); }
+.btn-danger:hover { background: rgba(147,0,10,0.65); }
+.btn-success { background: rgba(78,222,163,0.12); color: var(--secondary); border-color: rgba(78,222,163,0.25); }
+.btn-success:hover { background: rgba(78,222,163,0.2); }
+
+/* Sidebar */
+.sidebar {
+  width: 224px; min-width: 224px; flex-shrink: 0;
+  background: var(--surf-low); border-right: 1px solid var(--outline-var);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.sidebar-hdr {
+  padding: 10px 12px; border-bottom: 1px solid var(--outline-var); flex-shrink: 0;
+}
+.sidebar-db { display: flex; align-items: center; gap: 10px; padding: 6px 4px; }
+.sidebar-db-icon {
+  width: 30px; height: 30px; border-radius: 4px; flex-shrink: 0;
+  background: var(--secondary-c); color: #00311f;
+  display: flex; align-items: center; justify-content: center;
+}
+.sidebar-db-name { font-size: 13px; font-weight: 600; color: var(--on-surf); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-db-type { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--on-surf-var); }
+.sidebar-body { flex: 1; overflow-y: auto; padding: 6px 8px; min-height: 0; }
+.sec-lbl {
+  padding: 8px 6px 3px;
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
+  color: var(--outline); text-transform: uppercase; letter-spacing: 0.08em;
+}
+.sb-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px; border-radius: 2px; border-left: 2px solid transparent;
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--on-surf-var);
+  cursor: pointer; transition: background 0.08s, color 0.08s;
+  overflow: hidden; white-space: nowrap;
+}
+.sb-item .icon { font-size: 15px; }
+.sb-item-name { overflow: hidden; text-overflow: ellipsis; }
+.sb-item:hover { background: var(--surf-high); color: var(--on-surf); }
+.sb-item.active { background: var(--surf-highest); color: var(--secondary); border-left-color: var(--secondary); }
+.sb-none { padding: 3px 8px 8px; font-size: 10px; color: var(--outline); font-family: 'JetBrains Mono', monospace; }
+.sb-pager {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 2px 6px 6px;
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--on-surf-var);
+}
+.sb-pg-btn {
+  background: none; border: none; color: var(--on-surf-var);
+  cursor: pointer; font-size: 11px; padding: 1px 5px; border-radius: 2px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.sb-pg-btn:hover { background: var(--surf-high); color: var(--on-surf); }
+
+/* Main content */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+
+/* Dashboard placeholder */
+.dash-empty {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 8px; color: var(--outline);
+  font-family: 'JetBrains Mono', monospace; font-size: 12px;
+}
+.dash-empty .icon { font-size: 40px; color: var(--primary); opacity: 0.22; }
+.dash-empty h3 { font-size: 13px; color: var(--on-surf-var); font-weight: 500; }
+
+/* Detail view */
+.detail-view { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+/* Toolbar */
+.toolbar {
+  height: 40px; flex-shrink: 0;
+  background: var(--surf-low); border-bottom: 1px solid var(--outline-var);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+}
+.toolbar-left { display: flex; align-items: center; gap: 10px; }
+.toolbar-right { display: flex; align-items: center; gap: 6px; }
+.search-wrap { display: flex; align-items: center; gap: 6px; }
+.search-wrap .icon { font-size: 16px; color: var(--secondary); }
+.search-in {
+  background: transparent; border: none; outline: none;
+  font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  color: var(--on-surf); width: 180px;
+}
+.search-in::placeholder { color: var(--outline); }
+.toolbar-div { width: 1px; height: 16px; background: var(--outline-var); }
+.toolbar-meta {
+  display: flex; align-items: center; gap: 6px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--on-surf-var);
+}
+.toolbar-meta .sep { color: var(--outline-var); }
+.toolbar-obj { color: var(--primary); }
+
+/* Data table */
+.table-wrap { flex: 1; overflow: auto; }
+.data-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.data-tbl thead { position: sticky; top: 0; z-index: 5; }
+.data-tbl th {
+  background: var(--surf-low); border-bottom: 1px solid var(--outline-var);
+  border-right: 1px solid var(--outline-var);
+  padding: 7px 12px; white-space: nowrap;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500;
+  color: var(--on-surf-var); text-align: left; user-select: none;
+}
+.data-tbl th:last-child { border-right: none; }
+.data-tbl tbody tr { border-bottom: 1px solid var(--outline-var); transition: background 0.07s; }
+.data-tbl tbody tr:hover { background: var(--surf-high); }
+.data-tbl td {
+  padding: 5px 12px; border-right: 1px solid var(--outline-var);
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--on-surf);
+  white-space: nowrap; max-width: 300px; overflow: hidden; text-overflow: ellipsis;
+  vertical-align: middle;
+}
+.data-tbl td:last-child { border-right: none; }
+.td-null { color: var(--outline); font-style: italic; }
+.td-pk { color: var(--secondary); }
+.td-rownum { color: var(--outline); font-size: 10px; text-align: right; min-width: 34px; }
+.td-actions { opacity: 0; transition: opacity 0.1s; display: flex; gap: 3px; }
+.data-tbl tbody tr:hover .td-actions { opacity: 1; }
+.pk-badge {
+  font-size: 9px; color: var(--tertiary); background: rgba(255,185,99,0.1);
+  border: 1px solid rgba(255,185,99,0.2); border-radius: 2px;
+  padding: 0 4px; margin-left: 4px;
+  font-family: 'JetBrains Mono', monospace; vertical-align: middle; text-transform: uppercase;
+}
+.td-edit-in {
+  background: var(--surf); border: 1px solid var(--primary-c);
+  border-radius: 2px; color: var(--on-surf);
+  font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  padding: 2px 6px; outline: none; width: 100%; min-width: 80px;
+}
+
+/* Table footer / pager */
+.tbl-footer {
+  height: 34px; flex-shrink: 0;
+  background: var(--surf-low); border-top: 1px solid var(--outline-var);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+}
+.pager-info { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--on-surf-var); }
+.pager-btns { display: flex; gap: 4px; }
+
+/* Bottom status bar */
+.statusbar {
+  height: 26px; flex-shrink: 0;
+  background: var(--surf-low); border-top: 1px solid var(--outline-var);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--outline);
+}
+.sb-left, .sb-right { display: flex; align-items: center; gap: 10px; }
+.sbar-item { display: flex; align-items: center; gap: 4px; }
+.sbar-item .icon { font-size: 12px; }
+.sb-live { color: var(--secondary); }
+
+/* Welcome / connection panel */
+.welcome-shell { display: flex; flex-direction: column; height: 100vh; }
+.welcome-main {
+  flex: 1; overflow-y: auto;
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 36px 16px;
+}
+.conn-panel { width: 100%; max-width: 500px; }
+.conn-panel-title {
+  font-size: 13px; font-weight: 600; color: var(--on-surf);
+  margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+}
+.conn-panel-title .icon { color: var(--primary); font-size: 16px; }
+.conn-count-badge {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  color: var(--on-surf-var); background: var(--surf); border: 1px solid var(--outline-var);
+  border-radius: 2px; padding: 1px 6px; margin-left: auto;
+}
+.conn-item {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surf-low); border: 1px solid var(--outline-var);
+  border-radius: 4px; padding: 10px 12px; margin-bottom: 6px;
+  transition: border-color 0.15s;
+}
+.conn-item:hover { border-color: var(--outline); }
+.conn-item.live { border-color: var(--secondary); }
+.conn-item-icon {
+  width: 30px; height: 30px; background: var(--surf); border: 1px solid var(--outline-var);
+  border-radius: 4px; display: flex; align-items: center; justify-content: center;
+  color: var(--primary); flex-shrink: 0;
+}
+.conn-item-info { flex: 1; min-width: 0; }
+.conn-item-name { font-size: 13px; font-weight: 600; color: var(--on-surf); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conn-item.live .conn-item-name { color: var(--secondary); }
+.conn-item-type { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--on-surf-var); text-transform: uppercase; letter-spacing: 0.05em; }
+.conn-item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.live-badge {
+  font-family: 'JetBrains Mono', monospace; font-size: 9px;
+  color: var(--secondary); background: rgba(78,222,163,0.12);
+  border: 1px solid rgba(78,222,163,0.25); border-radius: 2px;
+  padding: 1px 5px; text-transform: uppercase; letter-spacing: 0.05em; vertical-align: middle;
+}
+.conn-empty {
+  text-align: center; padding: 28px; font-size: 12px; color: var(--outline);
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px dashed var(--outline-var); border-radius: 4px; margin-bottom: 8px;
+}
+.add-form {
+  background: var(--surf-low); border: 1px solid var(--outline-var);
+  border-radius: 4px; padding: 14px; margin-top: 12px;
+}
+.add-form-title {
+  font-size: 11px; font-weight: 600; color: var(--on-surf-var);
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.ff { margin-bottom: 10px; }
+.fl {
+  display: block; font-size: 10px; font-weight: 500;
+  font-family: 'JetBrains Mono', monospace; color: var(--outline);
+  text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px;
+}
+.fi {
+  width: 100%; background: var(--surf); border: 1px solid var(--outline-var);
+  border-radius: 2px; color: var(--on-surf); padding: 6px 10px;
+  font-size: 12px; font-family: 'JetBrains Mono', monospace;
+  outline: none; transition: border-color 0.15s;
+}
+.fi:focus { border-color: var(--primary-c); }
+.fs {
+  width: 100%; background: var(--surf); border: 1px solid var(--outline-var);
+  border-radius: 2px; color: var(--on-surf); padding: 6px 10px;
+  font-size: 12px; font-family: 'JetBrains Mono', monospace;
+  outline: none; cursor: pointer; appearance: none; -webkit-appearance: none;
+  transition: border-color 0.15s;
+}
+.fs:focus { border-color: var(--primary-c); }
+.fhint { font-size: 10px; color: var(--outline); font-family: 'JetBrains Mono', monospace; margin-top: 3px; }
+.form-actions { display: flex; gap: 6px; margin-top: 12px; }
+.test-result {
+  margin-top: 8px; font-size: 11px; font-family: 'JetBrains Mono', monospace;
+  padding: 5px 10px; border-radius: 2px; display: none;
+}
+.t-ok { color: var(--secondary); background: rgba(78,222,163,0.08); border: 1px solid rgba(78,222,163,0.2); }
+.t-err { color: var(--error); background: rgba(255,180,171,0.08); border: 1px solid rgba(255,180,171,0.2); }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 36px; left: 50%; transform: translateX(-50%);
+  background: var(--surf-high); border: 1px solid var(--outline-var);
+  color: var(--on-surf); padding: 7px 14px; border-radius: 4px;
+  font-size: 12px; font-family: 'JetBrains Mono', monospace;
+  opacity: 0; transition: opacity 0.22s; pointer-events: none; z-index: 999;
+}
+.toast.ok { border-color: rgba(78,222,163,0.35); color: var(--secondary); }
+.toast.err { border-color: rgba(255,180,171,0.35); color: var(--error); }
+.toast.show { opacity: 1; }
+
+/* Sidebar footer (Query entry) */
+.sidebar-footer { border-top: 1px solid var(--outline-var); padding: 6px 8px; flex-shrink: 0; margin-top: auto; }
+
+/* Query view */
+.query-view { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.query-toolbar {
+  height: 40px; flex-shrink: 0;
+  background: var(--surf-low); border-bottom: 1px solid var(--outline-var);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
+}
+.query-editor-wrap { flex-shrink: 0; border-bottom: 1px solid var(--outline-var); }
+.query-editor {
+  display: block; width: 100%; height: 160px;
+  background: var(--surf-low); color: var(--on-surf);
+  font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.6;
+  padding: 12px; border: none; outline: none; resize: vertical;
+  tab-size: 2; -moz-tab-size: 2;
+}
+.query-editor::placeholder { color: var(--outline); }
+.query-results-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+.qr-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+.qr-bar {
+  height: 32px; flex-shrink: 0;
+  background: var(--surf-low); border-bottom: 1px solid var(--outline-var);
+  display: flex; align-items: center; padding: 0 12px; gap: 8px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--on-surf-var);
+}
+.qr-bar .sep { color: var(--outline-var); }
+.qr-ok { color: var(--secondary); }
+.qr-err { color: var(--error); }
+.query-empty {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  color: var(--outline); font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  gap: 8px;
+}
+.query-empty .icon { font-size: 32px; opacity: 0.2; color: var(--primary); }
+
+/* Loading spinner */
+.loading {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: 48px; color: var(--outline);
+  gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+}
+.spin {
+  width: 18px; height: 18px;
+  border: 2px solid var(--outline-var); border-top-color: var(--primary);
+  border-radius: 50%; animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- WELCOME VIEW -->
+<div id="vWelcome" class="welcome-shell">
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="icon">database</span>
+      <span class="brand-name">DB.Lens</span>
+    </div>
+    <div class="topbar-right">
+      <span style="font-size:11px;color:var(--outline);font-family:'JetBrains Mono',monospace">Not connected</span>
+    </div>
+  </header>
+  <div class="welcome-main">
+    <div class="conn-panel">
+      <div class="conn-panel-title">
+        <span class="icon">cable</span>
+        Saved Connections
+        <span class="conn-count-badge" id="connCount">0</span>
+      </div>
+      <div id="connList"><div class="conn-empty">No saved connections yet</div></div>
+
+      <div class="add-form" id="addForm">
+        <div class="add-form-title">Add Connection</div>
+        <div class="ff">
+          <label class="fl">Name</label>
+          <input type="text" id="newName" placeholder="my-database" class="fi">
+        </div>
+        <div class="ff">
+          <label class="fl">Type</label>
+          <select id="newType" class="fs">
+            <option value="sqlite">SQLite</option>
+            <option value="sqlserver">SQL Server</option>
+            <option value="postgresql">PostgreSQL</option>
+          </select>
+        </div>
+        <div class="ff" id="fgSqlite">
+          <label class="fl">Database File</label>
+          <input type="text" id="newPath" placeholder="/path/to/db.sqlite" class="fi">
+        </div>
+        <div class="ff hidden" id="fgHost">
+          <label class="fl">Host</label>
+          <input type="text" id="newHost" placeholder="localhost" class="fi">
+        </div>
+        <div class="ff hidden" id="fgPort">
+          <label class="fl">Port <span style="font-weight:400;opacity:0.6">(optional)</span></label>
+          <input type="text" id="newPort" placeholder="1433 / 5432" class="fi">
+        </div>
+        <div class="ff hidden" id="fgDb">
+          <label class="fl">Database</label>
+          <input type="text" id="newDb" class="fi">
+        </div>
+        <div class="ff hidden" id="fgUser">
+          <label class="fl">Username <span style="font-weight:400;opacity:0.6">(optional)</span></label>
+          <input type="text" id="newUser" class="fi">
+        </div>
+        <div class="ff hidden" id="fgPwd">
+          <label class="fl">Password <span style="font-weight:400;opacity:0.6">(optional)</span></label>
+          <input type="password" id="newPwd" class="fi">
+        </div>
+        <div class="ff">
+          <label class="fl">Extra Params <span style="font-weight:400;opacity:0.6">(optional)</span></label>
+          <input type="text" id="newOther" placeholder="TrustServerCertificate=True;..." class="fi">
+          <div class="fhint" id="connHint"></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-success" id="testBtn"><span class="icon">wifi_tethering</span> Test</button>
+          <button class="btn btn-primary" id="addBtn"><span class="icon">save</span> Save</button>
+          <button class="btn btn-ghost" id="cancelBtn">Cancel</button>
+        </div>
+        <div class="test-result" id="testResult"></div>
+      </div>
+    </div>
+  </div>
+  <footer class="statusbar">
+    <div class="sb-left">
+      <div class="sbar-item"><span class="icon">link_off</span><span>No connection</span></div>
+    </div>
+    <div class="sb-right"><span>DB.Lens v2</span></div>
+  </footer>
+</div>
+
+<!-- DB VIEW -->
+<div id="vDb" class="shell hidden">
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="icon">database</span>
+      <span class="brand-name">DB.Lens</span>
+    </div>
+    <div class="topbar-sep"></div>
+    <div class="topbar-conn">
+      <span class="topbar-dbname" id="topDbName"></span>
+      <div class="conn-dot"></div>
+      <span class="conn-status">Connected</span>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-ghost" onclick="disconnect()"><span class="icon">link_off</span> Disconnect</button>
+    </div>
+  </header>
+
+  <div class="body-row">
+    <aside class="sidebar">
+      <div class="sidebar-hdr">
+        <div class="sidebar-db">
+          <div class="sidebar-db-icon"><span class="icon">database</span></div>
+          <div style="flex:1;min-width:0">
+            <div class="sidebar-db-name" id="sideDbName"></div>
+            <div class="sidebar-db-type" id="sideDbType"></div>
+          </div>
+          <button class="btn-icon" id="queryTabBtn" title="New SQL Query" style="flex-shrink:0">
+            <span class="icon">add</span>
+          </button>
+        </div>
+      </div>
+      <div class="sidebar-body">
+        <div class="sec-lbl">Tables</div>
+        <div id="sbTables"></div>
+        <div class="sb-pager hidden" id="sbTablesPager"></div>
+        <div class="sec-lbl">Views</div>
+        <div id="sbViews"></div>
+        <div class="sb-pager hidden" id="sbViewsPager"></div>
+        <div class="sec-lbl">Stored Procedures</div>
+        <div id="sbSprocs"></div>
+        <div class="sb-pager hidden" id="sbSprocsPager"></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="dash-empty" id="dashEmpty">
+        <span class="icon">table_rows</span>
+        <h3>Select a table to view data</h3>
+        <span>Choose an object from the sidebar</span>
+      </div>
+      <div class="detail-view hidden" id="detailView">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="search-wrap">
+              <span class="icon">search</span>
+              <input type="text" class="search-in" placeholder="Filter rows..." id="filterIn">
+            </div>
+            <div class="toolbar-div"></div>
+            <div class="toolbar-meta">
+              <span id="toolTotal">— rows</span>
+              <span class="sep">•</span>
+              <span class="toolbar-obj" id="toolObj"></span>
+            </div>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-ghost" id="backBtn"><span class="icon">arrow_back</span> Back</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <div class="loading" id="tblLoading"><div class="spin"></div><span>Loading...</span></div>
+          <table class="data-tbl hidden" id="dataTbl">
+            <thead id="tblHead"></thead>
+            <tbody id="tblBody"></tbody>
+          </table>
+        </div>
+        <div class="tbl-footer">
+          <div class="pager-info" id="pgInfo"></div>
+          <div class="pager-btns" id="pgBtns"></div>
+        </div>
+      </div>
+
+      <!-- QUERY VIEW -->
+      <div class="query-view hidden" id="queryView">
+        <div class="query-toolbar">
+          <div class="toolbar-left">
+            <span class="icon" style="color:var(--primary);font-size:16px">terminal</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--on-surf);margin-left:6px">SQL Query</span>
+          </div>
+          <div class="toolbar-right">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--outline)">Ctrl+Enter to run</span>
+            <button class="btn btn-ghost" id="clearQueryBtn"><span class="icon">delete_sweep</span> Clear</button>
+            <button class="btn btn-success" id="runQueryBtn"><span class="icon">play_arrow</span> Run</button>
+          </div>
+        </div>
+        <div class="query-editor-wrap">
+          <textarea class="query-editor" id="queryEditor" placeholder="SELECT * FROM your_table LIMIT 100;
+-- Ctrl+Enter to run · Tab inserts spaces · 500 row limit"></textarea>
+        </div>
+        <div class="query-results-area">
+          <div class="query-empty" id="queryEmptyState">
+            <span class="icon">output</span>
+            <span>Results will appear here</span>
+          </div>
+          <div class="qr-content hidden" id="qrContent">
+            <div class="qr-bar" id="qrBar"></div>
+            <div class="table-wrap">
+              <table class="data-tbl" id="queryTbl">
+                <thead id="qTblHead"></thead>
+                <tbody id="qTblBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer class="statusbar">
+    <div class="sb-left">
+      <div class="sbar-item sb-live">
+        <div class="conn-dot"></div><span>Connected</span>
+      </div>
+      <div class="sbar-item"><span class="icon">storage</span><span>UTF-8</span></div>
+    </div>
+    <div class="sb-right"><span id="sbDbType">DB.Lens v2</span></div>
+  </footer>
+</div>
+
+<script>
+(function() {
+  var vWelcome = document.getElementById('vWelcome');
+  var vDb = document.getElementById('vDb');
+  var connList = document.getElementById('connList');
+  var connCount = document.getElementById('connCount');
+  var testResult = document.getElementById('testResult');
+  var toastEl = document.getElementById('toast');
+  var topDbName = document.getElementById('topDbName');
+  var sideDbName = document.getElementById('sideDbName');
+  var sideDbType = document.getElementById('sideDbType');
+  var sbDbType = document.getElementById('sbDbType');
+  var dashEmpty = document.getElementById('dashEmpty');
+  var detailView = document.getElementById('detailView');
+  var tblLoading = document.getElementById('tblLoading');
+  var dataTbl = document.getElementById('dataTbl');
+  var tblHead = document.getElementById('tblHead');
+  var tblBody = document.getElementById('tblBody');
+  var toolTotal = document.getElementById('toolTotal');
+  var toolObj = document.getElementById('toolObj');
+  var pgInfo = document.getElementById('pgInfo');
+  var pgBtns = document.getElementById('pgBtns');
+  var filterIn = document.getElementById('filterIn');
+
+  var secs = [
+    { kind: 'table', list: document.getElementById('sbTables'),  pager: document.getElementById('sbTablesPager'), offset: 0, names: [], total: 0 },
+    { kind: 'view',  list: document.getElementById('sbViews'),   pager: document.getElementById('sbViewsPager'),  offset: 0, names: [], total: 0 },
+    { kind: 'sproc', list: document.getElementById('sbSprocs'),  pager: document.getElementById('sbSprocsPager'), offset: 0, names: [], total: 0 }
+  ];
+
+  var queryView = document.getElementById('queryView');
+  var queryEditor = document.getElementById('queryEditor');
+  var runQueryBtn = document.getElementById('runQueryBtn');
+  var clearQueryBtn = document.getElementById('clearQueryBtn');
+  var queryEmptyState = document.getElementById('queryEmptyState');
+  var qrContent = document.getElementById('qrContent');
+  var qrBar = document.getElementById('qrBar');
+  var qTblHead = document.getElementById('qTblHead');
+  var qTblBody = document.getElementById('qTblBody');
+
+  var curDbType = 'sqlite';
+  var detName = null, detCols = [], detRows = [], detTotal = 0, detPk = '', detOffset = 0;
+  var LIMIT = 30;
+
+  function toast(msg, type) {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast ' + (type || 'ok') + ' show';
+    setTimeout(function() { toastEl.classList.remove('show'); }, 2600);
+  }
+
+  function esc(s) {
+    if (s === null || s === undefined) return '';
+    var d = document.createElement('div');
+    d.textContent = String(s);
+    return d.innerHTML;
+  }
+
+  function showDb(name, dbType) {
+    curDbType = dbType || 'sqlite';
+    vWelcome.classList.add('hidden');
+    vDb.classList.remove('hidden');
+    topDbName.textContent = name;
+    sideDbName.textContent = name;
+    var labels = { sqlite: 'SQLite', sqlserver: 'SQL Server', postgresql: 'PostgreSQL' };
+    sideDbType.textContent = labels[curDbType] || curDbType;
+    sbDbType.textContent = labels[curDbType] || 'DB.Lens v2';
+    showDash();
+  }
+
+  function showDash() {
+    dashEmpty.classList.remove('hidden');
+    detailView.classList.add('hidden');
+    queryView.classList.add('hidden');
+    detName = null;
+    document.querySelectorAll('.sb-item.active').forEach(function(e) { e.classList.remove('active'); });
+  }
+
+  window.showDashboard = showDash;
+
+  window.disconnect = async function() {
+    await fetch('/api/disconnect', { method: 'POST' });
+    vWelcome.classList.remove('hidden');
+    vDb.classList.add('hidden');
+    loadConns();
+  };
+
+  async function loadConns() {
+    try {
+      var r = await fetch('/api/connections');
+      var conns = await r.json();
+      connCount.textContent = conns.length;
+      if (conns.length === 0) {
+        connList.innerHTML = '<div class="conn-empty">No saved connections yet</div>';
+        return;
+      }
+      var r2 = await fetch('/api/status');
+      var st = await r2.json();
+      connList.innerHTML = '';
+      conns.forEach(function(c) {
+        var isLive = st.connected && st.dbName === c.name;
+        var el = document.createElement('div');
+        el.className = 'conn-item' + (isLive ? ' live' : '');
+        el.innerHTML =
+          '<div class="conn-item-icon"><span class="icon">database</span></div>' +
+          '<div class="conn-item-info">' +
+            '<div class="conn-item-name">' + esc(c.name) + (isLive ? ' <span class="live-badge">Active</span>' : '') + '</div>' +
+            '<div class="conn-item-type">' + esc(c.dbType) + '</div>' +
+          '</div>' +
+          '<div class="conn-item-actions">' +
+            '<button class="btn btn-primary" data-n="' + esc(c.name) + '" data-t="' + esc(c.dbType) + '" data-a="c">Connect</button>' +
+            '<button class="btn btn-danger" data-n="' + esc(c.name) + '" data-a="d">Delete</button>' +
+          '</div>';
+        el.querySelectorAll('[data-a]').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            if (this.dataset.a === 'c') doConnect(this.dataset.n, this.dataset.t);
+            else doDelete(this.dataset.n);
+          });
+        });
+        connList.appendChild(el);
+      });
+    } catch(e) { toast('Failed to load: ' + e.message, 'err'); }
+  }
+
+  window.connect = function(name, dbType) { doConnect(name, dbType); };
+
+  async function doConnect(name, dbType) {
+    try {
+      var r = await fetch('/api/connect', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name })
+      });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Connection failed');
+      showDb(name, d.dbType || dbType || 'sqlite');
+      loadSec(0); loadSec(1); loadSec(2);
+    } catch(e) { toast('Error: ' + e.message, 'err'); }
+  }
+
+  async function doDelete(name) {
+    if (!confirm('Delete connection ' + name + '?')) return;
+    try {
+      var r = await fetch('/api/connections', {
+        method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name })
+      });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Delete failed');
+      toast('Connection deleted');
+      loadConns();
+    } catch(e) { toast('Error: ' + e.message, 'err'); }
+  }
+
+  async function loadSec(si) {
+    var s = secs[si];
+    try {
+      var r = await fetch('/api/objects?kind=' + s.kind + '&offset=' + s.offset + '&limit=20');
+      var d = await r.json();
+      s.names = d.names; s.total = d.total;
+      renderSec(si);
+    } catch(e) {
+      s.list.innerHTML = '<div style="padding:4px 8px;font-size:10px;color:var(--error)">Error loading</div>';
+    }
+  }
+
+  function renderSec(si) {
+    var s = secs[si];
+    var icons = { table: 'table_rows', view: 'view_list', sproc: 'code' };
+    if (s.total === 0) {
+      s.list.innerHTML = '<div class="sb-none">None</div>';
+      s.pager.classList.add('hidden'); return;
+    }
+    s.list.innerHTML = '';
+    s.names.forEach(function(n) {
+      var el = document.createElement('div');
+      el.className = 'sb-item';
+      el.dataset.kind = s.kind; el.dataset.name = n;
+      el.innerHTML = '<span class="icon">' + icons[s.kind] + '</span><span class="sb-item-name">' + esc(n) + '</span>';
+      el.addEventListener('click', function() { openObj(this.dataset.kind, this.dataset.name, this); });
+      s.list.appendChild(el);
+    });
+    var hasPrev = s.offset > 0;
+    var hasNext = s.offset + s.names.length < s.total;
+    if (!hasPrev && !hasNext) { s.pager.classList.add('hidden'); return; }
+    s.pager.classList.remove('hidden');
+    s.pager.innerHTML = '';
+    if (hasPrev) {
+      var pb = document.createElement('button');
+      pb.className = 'sb-pg-btn'; pb.textContent = '‹ prev';
+      pb.addEventListener('click', (function(idx) { return function() { pageSec(idx, secs[idx].offset - 20); }; })(si));
+      s.pager.appendChild(pb);
+    }
+    var sp = document.createElement('span');
+    sp.textContent = (s.offset + 1) + '-' + Math.min(s.offset + s.names.length, s.total) + ' / ' + s.total;
+    s.pager.appendChild(sp);
+    if (hasNext) {
+      var nb = document.createElement('button');
+      nb.className = 'sb-pg-btn'; nb.textContent = 'next ›';
+      nb.addEventListener('click', (function(idx) { return function() { pageSec(idx, secs[idx].offset + 20); }; })(si));
+      s.pager.appendChild(nb);
+    }
+  }
+
+  function pageSec(si, off) { secs[si].offset = Math.max(0, off); loadSec(si); }
+
+  async function openObj(kind, name, el) {
+    document.querySelectorAll('.sb-item.active').forEach(function(e) { e.classList.remove('active'); });
+    if (el) el.classList.add('active');
+    detName = name; detOffset = 0;
+    dashEmpty.classList.add('hidden');
+    queryView.classList.add('hidden');
+    detailView.classList.remove('hidden');
+    toolObj.textContent = name;
+    filterIn.value = '';
+    tblLoading.classList.remove('hidden');
+    dataTbl.classList.add('hidden');
+    await loadPage();
+  }
+
+  async function loadPage() {
+    try {
+      var url = '/api/data?name=' + encodeURIComponent(detName) + '&offset=' + detOffset + '&limit=' + LIMIT;
+      var r = await fetch(url);
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Failed');
+      detCols = d.columns; detRows = d.rows; detTotal = d.totalRows; detPk = d.pk || '';
+      renderTable();
+    } catch(e) {
+      tblLoading.innerHTML = '<div style="color:var(--error);font-family:\'JetBrains Mono\',monospace;font-size:12px">Error: ' + esc(e.message) + '</div>';
+    }
+  }
+
+  function renderTable() {
+    tblLoading.classList.add('hidden');
+    dataTbl.classList.remove('hidden');
+
+    var ps = detOffset + 1;
+    var pe = Math.min(detOffset + detRows.length, detTotal);
+    toolTotal.textContent = detTotal.toLocaleString() + ' rows';
+    pgInfo.textContent = ps + '–' + pe + ' of ' + detTotal.toLocaleString();
+
+    var hasPrev = detOffset > 0;
+    var hasNext = detOffset + detRows.length < detTotal;
+    pgBtns.innerHTML = '';
+    if (hasPrev) {
+      var pb = document.createElement('button');
+      pb.className = 'btn btn-ghost'; pb.style.cssText = 'padding:3px 10px';
+      pb.innerHTML = '<span class="icon">chevron_left</span> Prev';
+      pb.addEventListener('click', function() { pageDetail(detOffset - LIMIT); });
+      pgBtns.appendChild(pb);
+    }
+    if (hasNext) {
+      var nb = document.createElement('button');
+      nb.className = 'btn btn-primary'; nb.style.cssText = 'padding:3px 10px';
+      nb.innerHTML = 'Next <span class="icon">chevron_right</span>';
+      nb.addEventListener('click', function() { pageDetail(detOffset + LIMIT); });
+      pgBtns.appendChild(nb);
+    }
+
+    var hHtml = '<tr><th class="td-rownum">#</th>';
+    for (var ci = 0; ci < detCols.length; ci++) {
+      var c = detCols[ci];
+      hHtml += '<th>' + esc(c) + (c === detPk ? ' <span class="pk-badge">pk</span>' : '') + '</th>';
+    }
+    hHtml += '<th style="width:56px"></th></tr>';
+    tblHead.innerHTML = hHtml;
+
+    if (detRows.length === 0) {
+      tblBody.innerHTML = '<tr><td colspan="' + (detCols.length + 2) + '" style="text-align:center;padding:32px;color:var(--outline);font-family:\'JetBrains Mono\',monospace">No rows found</td></tr>';
+      return;
+    }
+
+    var html = '';
+    for (var ri = 0; ri < detRows.length; ri++) {
+      var row = detRows[ri];
+      html += '<tr id="r' + ri + '">';
+      html += '<td class="td-rownum">' + (detOffset + ri + 1) + '</td>';
+      for (var ci = 0; ci < detCols.length; ci++) {
+        var col = detCols[ci];
+        var val = row[col];
+        var disp;
+        if (val === null || val === undefined) disp = '<span class="td-null">NULL</span>';
+        else disp = '<span class="' + (col === detPk ? 'td-pk' : '') + '">' + esc(String(val)) + '</span>';
+        html += '<td id="c' + ri + '_' + ci + '">' + disp + '</td>';
+      }
+      html += '<td><div class="td-actions"><button class="btn btn-ghost" style="padding:2px 8px;font-size:10px" id="eb' + ri + '">Edit</button></div></td>';
+      html += '</tr>';
+    }
+    tblBody.innerHTML = html;
+
+    for (var ri = 0; ri < detRows.length; ri++) {
+      (function(rowIdx) {
+        var b = document.getElementById('eb' + rowIdx);
+        if (b) b.addEventListener('click', function() { startEdit(rowIdx); });
+      })(ri);
+    }
+    applyFilter();
+  }
+
+  function pageDetail(off) {
+    detOffset = Math.max(0, off);
+    tblLoading.classList.remove('hidden');
+    dataTbl.classList.add('hidden');
+    loadPage();
+  }
+
+  function startEdit(ri) {
+    var row = detRows[ri];
+    for (var ci = 0; ci < detCols.length; ci++) {
+      var col = detCols[ci];
+      if (col === detPk) continue;
+      var cell = document.getElementById('c' + ri + '_' + ci);
+      if (!cell) continue;
+      var val = row[col];
+      var sv = val === null || val === undefined ? '' : String(val);
+      cell.innerHTML = '<input type="text" class="td-edit-in" data-ri="' + ri + '" data-ci="' + ci + '" value="' + esc(sv) + '">';
+    }
+    var btn = document.getElementById('eb' + ri);
+    if (btn) {
+      btn.textContent = 'Save';
+      btn.className = 'btn btn-success';
+      btn.style.cssText = 'padding:2px 8px;font-size:10px';
+      btn.onclick = function() { saveEdit(ri); };
+    }
+  }
+
+  async function saveEdit(ri) {
+    var row = detRows[ri];
+    var pkCol = detPk || detCols[0];
+    var pkVal = row[pkCol];
+    var fields = {};
+    var rowEl = document.getElementById('r' + ri);
+    var inputs = rowEl ? rowEl.querySelectorAll('input.td-edit-in') : [];
+    for (var i = 0; i < inputs.length; i++) {
+      fields[detCols[parseInt(inputs[i].dataset.ci)]] = inputs[i].value;
+    }
+    try {
+      var r = await fetch('/api/update', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ table: detName, pk: pkCol, pkVal: pkVal, fields: fields })
+      });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Save failed');
+      toast('Saved');
+      loadPage();
+    } catch(e) { toast('Error: ' + e.message, 'err'); }
+  }
+
+  filterIn.addEventListener('input', applyFilter);
+  function applyFilter() {
+    var q = filterIn.value.toLowerCase();
+    tblBody.querySelectorAll('tr').forEach(function(tr) {
+      tr.style.display = !q || tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  }
+
+  document.getElementById('backBtn').addEventListener('click', showDash);
+
+  function buildConnStr() {
+    var t = document.getElementById('newType').value;
+    var other = document.getElementById('newOther').value.trim();
+    var sfx = other ? ';' + other : '';
+    if (t === 'sqlite') {
+      var p = document.getElementById('newPath').value.trim();
+      return (p || other) ? 'Data Source=' + p + sfx : '';
+    }
+    if (t === 'sqlserver') {
+      var h = document.getElementById('newHost').value.trim();
+      var po = document.getElementById('newPort').value.trim();
+      var db = document.getElementById('newDb').value.trim();
+      var u = document.getElementById('newUser').value.trim();
+      var pw = document.getElementById('newPwd').value;
+      var parts = [];
+      if (h) parts.push(po ? 'Server=' + h + ',' + po : 'Server=' + h);
+      if (db) parts.push('Database=' + db);
+      if (u) parts.push('User Id=' + u);
+      if (pw) parts.push('Password=' + pw);
+      return parts.join(';') + sfx;
+    }
+    if (t === 'postgresql') {
+      var h = document.getElementById('newHost').value.trim();
+      var po = document.getElementById('newPort').value.trim();
+      var db = document.getElementById('newDb').value.trim();
+      var u = document.getElementById('newUser').value.trim();
+      var pw = document.getElementById('newPwd').value;
+      var parts = [];
+      if (h) parts.push('Host=' + h);
+      if (po) parts.push('Port=' + po);
+      if (db) parts.push('Database=' + db);
+      if (u) parts.push('Username=' + u);
+      if (pw) parts.push('Password=' + pw);
+      return parts.join(';') + sfx;
+    }
+    return '';
+  }
+
+  function toggleFields() {
+    var t = document.getElementById('newType').value;
+    var isSq = t === 'sqlite';
+    document.getElementById('fgSqlite').classList.toggle('hidden', !isSq);
+    document.getElementById('fgHost').classList.toggle('hidden', isSq);
+    document.getElementById('fgPort').classList.toggle('hidden', isSq);
+    document.getElementById('fgDb').classList.toggle('hidden', isSq);
+    document.getElementById('fgUser').classList.toggle('hidden', isSq);
+    document.getElementById('fgPwd').classList.toggle('hidden', isSq);
+    var hints = {
+      sqlite: 'Path to a .db or .sqlite file',
+      sqlserver: 'e.g. TrustServerCertificate=True;Encrypt=True',
+      postgresql: 'e.g. Pooling=true;Timeout=30'
+    };
+    document.getElementById('connHint').textContent = hints[t] || '';
+  }
+  document.getElementById('newType').addEventListener('change', toggleFields);
+  toggleFields();
+
+  document.getElementById('testBtn').addEventListener('click', async function() {
+    var name = document.getElementById('newName').value.trim();
+    var cs = buildConnStr();
+    var t = document.getElementById('newType').value;
+    if (!name) { toast('Please enter a name', 'err'); return; }
+    if (!cs) { toast(t === 'sqlite' ? 'Please enter a file path' : 'Please enter a host', 'err'); return; }
+    testResult.style.display = 'none';
+    this.innerHTML = '<span class="icon">wifi_tethering</span> Testing...';
+    this.disabled = true;
+    try {
+      var r = await fetch('/api/test', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ connString: cs, dbType: t })
+      });
+      var d = await r.json();
+      if (d.ok) {
+        testResult.textContent = '✓ Success — ' + d.tables.length + ' tables found';
+        testResult.className = 'test-result t-ok';
+      } else {
+        testResult.textContent = '✗ ' + d.error;
+        testResult.className = 'test-result t-err';
+      }
+      testResult.style.display = 'block';
+    } catch(e) {
+      testResult.textContent = '✗ ' + e.message;
+      testResult.className = 'test-result t-err';
+      testResult.style.display = 'block';
+    } finally {
+      this.innerHTML = '<span class="icon">wifi_tethering</span> Test';
+      this.disabled = false;
+    }
+  });
+
+  document.getElementById('addBtn').addEventListener('click', async function() {
+    var name = document.getElementById('newName').value.trim();
+    var cs = buildConnStr();
+    var t = document.getElementById('newType').value;
+    if (!name) { toast('Please enter a name', 'err'); return; }
+    if (!cs) { toast(t === 'sqlite' ? 'Please enter a file path' : 'Please enter a host', 'err'); return; }
+    try {
+      var r = await fetch('/api/connections', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name, connString: cs, dbType: t })
+      });
+      var d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'Failed to save');
+      toast('Connection saved');
+      ['newName','newPath','newHost','newPort','newDb','newUser','newPwd','newOther'].forEach(function(id) {
+        document.getElementById(id).value = '';
+      });
+      testResult.style.display = 'none';
+      loadConns();
+    } catch(e) { toast('Error: ' + e.message, 'err'); }
+  });
+
+  // --- Query tab ---
+  document.getElementById('queryTabBtn').addEventListener('click', function() {
+    document.querySelectorAll('.sb-item.active').forEach(function(e) { e.classList.remove('active'); });
+    this.classList.add('active');
+    dashEmpty.classList.add('hidden');
+    detailView.classList.add('hidden');
+    queryView.classList.remove('hidden');
+    detName = null;
+    setTimeout(function() { queryEditor.focus(); }, 30);
+  });
+
+  clearQueryBtn.addEventListener('click', function() {
+    queryEditor.value = '';
+    queryEmptyState.classList.remove('hidden');
+    qrContent.classList.add('hidden');
+    queryEditor.focus();
+  });
+
+  runQueryBtn.addEventListener('click', runQuery);
+
+  queryEditor.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      runQuery();
+      return;
+    }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      var s = this.selectionStart, end = this.selectionEnd;
+      this.value = this.value.substring(0, s) + '  ' + this.value.substring(end);
+      this.selectionStart = this.selectionEnd = s + 2;
+    }
+  });
+
+  async function runQuery() {
+    var sql = queryEditor.value.trim();
+    if (!sql) return;
+    runQueryBtn.innerHTML = '<span class="icon">hourglass_empty</span> Running...';
+    runQueryBtn.disabled = true;
+    queryEmptyState.classList.add('hidden');
+    qrContent.classList.add('hidden');
+    try {
+      var r = await fetch('/api/query', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sql: sql })
+      });
+      var d = await r.json();
+
+      if (!r.ok || !d.ok) {
+        qrBar.innerHTML =
+          '<span class="qr-err">✗ Error</span><span class="sep">•</span>' +
+          '<span style="color:var(--error)">' + esc(d.error || 'Query failed') + '</span>' +
+          '<span class="sep">•</span><span>' + d.elapsedMs + 'ms</span>';
+        qTblHead.innerHTML = '';
+        qTblBody.innerHTML = '';
+        qrContent.classList.remove('hidden');
+        return;
+      }
+
+      if (d.columns.length === 0) {
+        var aff = d.affectedRows != null ? d.affectedRows + ' row(s) affected' : 'Statement executed';
+        qrBar.innerHTML =
+          '<span class="qr-ok">✓ Done</span><span class="sep">•</span>' +
+          '<span>' + aff + '</span><span class="sep">•</span><span>' + d.elapsedMs + 'ms</span>';
+        qTblHead.innerHTML = '';
+        qTblBody.innerHTML =
+          '<tr><td colspan="1" style="padding:24px;color:var(--outline);font-family:\'JetBrains Mono\',monospace">' + aff + '</td></tr>';
+      } else {
+        var truncNote = d.truncated ? ' <span style="color:var(--tertiary)">(limited to 500)</span>' : '';
+        qrBar.innerHTML =
+          '<span class="qr-ok">✓</span>' +
+          '<span><b>' + d.rows.length + '</b> rows' + truncNote + '</span>' +
+          '<span class="sep">•</span><span>' + d.columns.length + ' cols</span>' +
+          '<span class="sep">•</span><span>' + d.elapsedMs + 'ms</span>';
+
+        var hHtml = '<tr>';
+        d.columns.forEach(function(c) { hHtml += '<th>' + esc(c) + '</th>'; });
+        hHtml += '</tr>';
+        qTblHead.innerHTML = hHtml;
+
+        var bHtml = '';
+        d.rows.forEach(function(row) {
+          bHtml += '<tr>';
+          d.columns.forEach(function(c) {
+            var val = row[c];
+            bHtml += '<td>' + (val === null || val === undefined
+              ? '<span class="td-null">NULL</span>'
+              : esc(String(val))) + '</td>';
+          });
+          bHtml += '</tr>';
+        });
+        qTblBody.innerHTML = bHtml;
+      }
+      qrContent.classList.remove('hidden');
+    } catch(e) {
+      qrBar.innerHTML = '<span class="qr-err">✗ ' + esc(e.message) + '</span>';
+      qTblHead.innerHTML = '';
+      qTblBody.innerHTML = '';
+      qrContent.classList.remove('hidden');
+    } finally {
+      runQueryBtn.innerHTML = '<span class="icon">play_arrow</span> Run';
+      runQueryBtn.disabled = false;
+    }
+  }
+
+  loadConns();
+})();
+</script>
+</body>
+</html>
